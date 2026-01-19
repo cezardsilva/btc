@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="btc.ico" type="image/ico">
+    <link rel="shortcut icon" href="btc.ico">
+    <link rel="apple-touch-icon" href="btc.ico">
+<title>BTC Alert Pro</title>
+<meta name="theme-color" content="#1e1e2e">
+<style>
+  :root {
+    --bg: #1e1e2e;
+    --card: #2d2d44;
+    --text: #cdd6f4;
+    --green: #a6e3a1;
+    --red: #f38ba8;
+    --blue: #89b4fa;
+    --purple: #cba6f7;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .container {
+    width: 100%;
+    max-width: 420px;
+    background: var(--card);
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.7);
+  }
+  h1 { text-align:center; color:var(--purple); margin-bottom:24px; font-size:1.9rem; }
+
+  .api-selector { display:flex; gap:12px; margin-bottom:20px; }
+  .api-selector button {
+    flex:1; padding:11px; border:none; border-radius:8px;
+    background:#1e1e2e; color:var(--text); font-weight:bold;
+    cursor:pointer; transition:0.3s;
+  }
+  .api-selector button.active { background:var(--blue); color:#000; }
+
+  .price-box {
+    background:#1a1a2e; border-radius:14px; padding:20px;
+    text-align:center; margin-bottom:26px; border:1px solid #444;
+  }
+  .btc-price { font-size:2.5rem; font-weight:bold; color:var(--blue); }
+  .usd { margin-top:6px; font-size:1.2rem; opacity:0.9; }
+
+  label { display:block; margin-bottom:8px; opacity:0.8; font-size:0.95rem; }
+  input[type=number] {
+    width:100%; padding:16px; background:#1e1e2e; border:1px solid #555;
+    border-radius:10px; color:white; font-size:1.2rem; margin-bottom:18px;
+  }
+
+  .mode-buttons { display:flex; gap:14px; margin-bottom:16px; }
+  .mode-buttons button {
+    flex:1; padding:16px; border:none; border-radius:10px;
+    font-weight:bold; font-size:1.05rem; color:black; cursor:pointer; transition:0.3s;
+  }
+  #buyBtn { background:var(--green); }
+  #sellBtn { background:var(--red); }
+  #buyBtn.active, #sellBtn.active {
+    transform:scale(1.05);
+    box-shadow:0 0 20px rgba(255,255,255,0.4);
+  }
+
+  .info {
+    background:#1e1e2e; padding:16px; border-radius:10px;
+    text-align:center; font-weight:bold; font-size:1.15rem;
+    margin-bottom:24px; min-height:68px;
+  }
+
+  .toggle {
+    display:flex; justify-content:space-between; align-items:center;
+    background:#1e1e2e; padding:14px 22px; border-radius:50px; margin:20px 0;
+  }
+  .switch { position:relative; width:64px; height:36px; }
+  .switch input { opacity:0; width:0; height:0; }
+  .slider {
+    position:absolute; cursor:pointer; inset:0;
+    background:#555; border-radius:50px; transition:.4s;
+  }
+  .slider:before {
+    position:absolute; content:""; height:28px; width:28px;
+    left:4px; bottom:4px; background:white; border-radius:50%; transition:.4s;
+  }
+  input:checked + .slider { background:var(--green); }
+  input:checked + .slider:before { transform:translateX(28px); }
+
+  .history-btn {
+    width:100%; padding:14px; background:#35354f; border:none;
+    border-radius:10px; color:white; font-weight:bold; cursor:pointer;
+    margin-top:10px; transition:0.3s;
+  }
+  .history-btn:hover { background:#4a4a6a; }
+
+  .history-section {
+    background:#1a1a2e; border-radius:12px; padding:16px;
+    margin-top:20px; max-height:300px; overflow-y:auto; display:none;
+  }
+  .history-section.visible { display:block; }
+
+  table { width:100%; border-collapse:collapse; margin-top:10px; font-size:0.88rem; }
+  th, td { padding:9px 6px; text-align:center; border-bottom:1px solid #444; }
+  
+  th { background:#25253a; }
+  .status-ok { color:var(--green); font-weight:bold; }
+  .status-no { color:var(--red); }
+
+  .clear-btn {
+    background:var(--red); padding:10px 16px; border:none;
+    border-radius:8px; color:black; font-weight:bold; margin-top:12px; cursor:pointer;
+  }
+
+  footer { text-align:center; margin-top:30px; font-size:0.8rem; opacity:0.6; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>BTC Alert Pro</h1>
+
+  <div class="api-selector">
+    <button id="apiMb" class="active">Mercado Bitcoin</button>
+    <button id="apiCg">CoinGecko</button>
+  </div>
+
+  <div class="price-box">
+    <div style="opacity:0.7">Preço atual do Bitcoin</div>
+    <div class="btc-price" id="priceBrl">Carregando...</div>
+    <div class="usd" id="priceUsd"></div>
+  </div>
+
+  <label>Preço-alvo em Reais (BRL)</label>
+  <input type="number" id="target" placeholder="Ex: 485000" step="100">
+
+  <div class="mode-buttons">
+    <button id="buyBtn" class="active">COMPRAR NA BAIXA</button>
+    <button id="sellBtn">VENDER NA ALTA</button>
+  </div>
+
+  <div class="info" id="info">Selecione o modo e o preço-alvo</div>
+
+  <div class="toggle">
+    <span id="status">Alarme: DESLIGADO</span>
+    <label class="switch">
+      <input type="checkbox" id="toggle">
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <button class="history-btn" id="historyBtn">Ver Histórico (0)</button>
+
+  <div class="history-section" id="historySection">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong>Histórico de Alertas</strong>
+      <button class="clear-btn" id="clearBtn">Apagar Tudo</button>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Data</th><th>Alvo</th><th>Modo</th><th>Atingido</th><th>Preço Real</th></tr>
+      </thead>
+      <tbody id="historyBody"></tbody>
+    </table>
+  </div>
+
+  <footer>Atualiza a cada 3s • Tudo salvo localmente</footer>
+</div>
+
+<script>
+const priceBrl = document.getElementById('priceBrl');
+const priceUsd = document.getElementById('priceUsd');
+const target   = document.getElementById('target');
+const buyBtn   = document.getElementById('buyBtn');
+const sellBtn  = document.getElementById('sellBtn');
+const info     = document.getElementById('info');
+const toggle   = document.getElementById('toggle');
+const status   = document.getElementById('status');
+const apiMb    = document.getElementById('apiMb');
+const apiCg    = document.getElementById('apiCg');
+const historyBtn = document.getElementById('historyBtn');
+const historySection = document.getElementById('historySection');
+const historyBody = document.getElementById('historyBody');
+const clearBtn = document.getElementById('clearBtn');
+
+let modo = localStorage.getItem('btcModo') || 'buy';
+let alarmeLigado = false;
+let ultimoAlerta = 0;
+let apiAtual = localStorage.getItem('btcApi') || 'mb';
+
+// Carrega preço-alvo salvo
+if (localStorage.getItem('btcTarget')) {
+  target.value = localStorage.getItem('btcTarget');
+}
+
+// Aplica modo salvo
+if (modo === 'sell') {
+  sellBtn.classList.add('active');
+  buyBtn.classList.remove('active');
+}
+
+// Aplica API salva
+if (apiAtual === 'cg') {
+  apiCg.classList.add('active');
+  apiMb.classList.remove('active');
+}
+
+function atualizarInfo() {
+  const v = target.value.replace(/\D/g,'');
+  if (!v) {
+    info.textContent = 'Defina o preço-alvo';
+    return;
+  }
+  const valor = Number(v).toLocaleString('pt-BR');
+  info.innerHTML = modo === 'buy'
+    ? `<span style="color:#a6e3a1">COMPRAR quando ≤ R$ ${valor}</span>`
+    : `<span style="color:#f38ba8">VENDER quando ≥ R$ ${valor}</span>`;
+  localStorage.setItem('btcTarget', v);
+}
+
+function salvarHistorico(atingido, precoReal) {
+  const agora = new Date().toLocaleString('pt-BR');
+  const item = {
+    data: agora.split(' ')[0],
+    hora: agora.split(' ')[1],
+    alvo: target.value.replace(/\D/g,''),
+    modo: modo === 'buy' ? 'COMPRA' : 'VENDA',
+    atingido: atingido ? 'SIM' : 'NÃO',
+    precoReal: precoReal ? Number(precoReal).toLocaleString('pt-BR') : '-'
+  };
+  let hist = JSON.parse(localStorage.getItem('btcHistory') || '[]');
+  hist.unshift(item);
+  localStorage.setItem('btcHistory', JSON.stringify(hist));
+  atualizarTabela();
+}
+
+function atualizarTabela() {
+  const hist = JSON.parse(localStorage.getItem('btcHistory') || '[]');
+  historyBtn.textContent = `Ver Histórico (${hist.length})`;
+  historyBody.innerHTML = '';
+  hist.forEach(h => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${h.data}<br><small>${h.hora}</small></td>
+      <td>R$ ${h.alvo}</td>
+      <td>${h.modo}</td>
+      <td class="${h.atingido==='SIM' ? 'status-ok' : 'status-no'}">${h.atingido}</td>
+      <td>${h.precoReal}</td>
+    `;
+    historyBody.appendChild(tr);
+  });
+}
+
+function tocarAlarme(compra = true) {
+  let i = 0;
+  const freq = compra ? 1000 : 400;
+  const intervalo = setInterval(() => {
+    if (i++ >= 12) { clearInterval(intervalo); return; }
+    const ctx = new AudioContext();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.value = freq;
+    o.start(); o.stop(ctx.currentTime + 0.12);
+  }, 220);
+}
+
+// Eventos
+buyBtn.onclick = () => { modo = 'buy'; localStorage.setItem('btcModo','buy'); buyBtn.classList.add('active'); sellBtn.classList.remove('active'); atualizarInfo(); };
+sellBtn.onclick = () => { modo = 'sell'; localStorage.setItem('btcModo','sell'); sellBtn.classList.add('active'); buyBtn.classList.remove('active'); atualizarInfo(); };
+toggle.onchange = () => { alarmeLigado = toggle.checked; status.textContent = alarmeLigado ? 'Alarme: LIGADO' : 'Alarme: DESLIGADO'; status.style.color = alarmeLigado ? '#a6e3a1' : '#f38ba8'; };
+target.addEventListener('input', atualizarInfo);
+
+apiMb.onclick = () => { apiAtual = 'mb'; localStorage.setItem('btcApi','mb'); apiMb.classList.add('active'); apiCg.classList.remove('active'); };
+apiCg.onclick = () => { apiAtual = 'cg'; localStorage.setItem('btcApi','cg'); apiCg.classList.add('active'); apiMb.classList.remove('active'); };
+
+historyBtn.onclick = () => historySection.classList.toggle('visible');
+clearBtn.onclick = () => { if(confirm('Apagar tudo?')) { localStorage.removeItem('btcHistory'); atualizarTabela(); } };
+
+// Atualiza preço
+async function atualizar() {
+  try {
+    let brl;
+    if (apiAtual === 'mb') {
+      const r = await fetch('https://www.mercadobitcoin.net/api/BTC/ticker/');
+      const d = await r.json();
+      brl = Number(d.ticker.last);
+    } else {
+      const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=brl');
+      const d = await r.json();
+      brl = d.bitcoin.brl;
+    }
+    const usd = Math.round(brl / 5.41);
+    priceBrl.textContent = `R$ ${brl.toLocaleString('pt-BR')}`;
+    priceUsd.textContent = `$${usd.toLocaleString()} USD`;
+
+    if (alarmeLigado && target.value) {
+      const alvo = Number(target.value.replace(/\D/g,''));
+      const agora = Date.now();
+      if (agora - ultimoAlerta > 8000) {
+        if (modo === 'buy' && brl <= alvo) { tocarAlarme(true); salvarHistorico(true, brl); ultimoAlerta = agora; new Notification("COMPRAR AGORA!", {body: `R$ ${brl.toLocaleString('pt-BR')}`}); }
+        if (modo === 'sell' && brl >= alvo) { tocarAlarme(false); salvarHistorico(true, brl); ultimoAlerta = agora; new Notification("VENDER AGORA!", {body: `R$ ${brl.toLocaleString('pt-BR')}`}); }
+      }
+    }
+  } catch {
+    priceBrl.textContent = "Sem internet";
+    priceBrl.style.color = "#f38ba8";
+  }
+}
+
+setInterval(atualizar, 3000);
+atualizar();
+atualizarInfo();
+atualizarTabela();
+if (Notification.permission === "default") Notification.requestPermission();
+</script>
+</body>
+</html>
